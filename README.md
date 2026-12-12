@@ -1,68 +1,25 @@
 # Rateboard
 
-Rateboard shows the Bank of Canada policy interest rate (Valet series V39079), the latest change, and the decision history.
+Rateboard shows the Bank of Canada policy interest rate: the current rate, whether it last went up or down, and how it has changed over time.
 
-The site is [https://rateboard.wigyarn.com](https://rateboard.wigyarn.com).
+Open [https://rateboard.wigyarn.com](https://rateboard.wigyarn.com). No account is required.
 
-## Public endpoints
+## The current rate
 
-- Site: https://rateboard.wigyarn.com
-- Current rate: https://rateboard.wigyarn.com/api/v1/rate
-- History: https://rateboard.wigyarn.com/api/v1/history
-- Observability: https://rateboard.wigyarn.com/healthz
+The large number at the top is the rate in effect today. Under it, the page shows the date that rate was published, how much it changed from the previous rate, and the date the current rate took effect.
 
-`/healthz` is the Prometheus UI. The ingress sends that path to the Prometheus service, so the dashboard stays available when the frontend and backend pods are down. Prometheus scrapes the backend at `/metrics`. The alerts cover a missed scrape, an empty cache, a snapshot older than a day, and repeated Valet errors. They show up in that UI. Nothing pages from them.
+If the latest figures cannot be reached, the page says it is showing the last saved snapshot. Use **Try again** if the page cannot load at all.
 
-## DNS and certificates
+## History
 
-`wigyarn.com` is registered at Squarespace. `rateboard.wigyarn.com` is an A record to the ingress load balancer, `20.175.239.101`.
+The chart shows the rate over time. **5Y** is selected when the page opens and covers the last five years. **1Y** switches the chart to the last year.
 
-Squarespace does not accept a wildcard host, so each new name is its own A record to that address. cert-manager issues a Let's Encrypt certificate for any Ingress host under `wigyarn.com` once the name resolves.
+The line stays flat while the rate is unchanged and steps up or down when the Bank of Canada changes it. The start of the line is the rate already in effect at the beginning of that window. That date is not always a decision date.
 
-## Behavior
+## Changes
 
-The backend loads the live series on startup. `/readyz` returns 503 until that fetch succeeds. If a later refresh fails, the API keeps serving the last good snapshot and sets `X-Rateboard-Stale: true`.
+The table under the chart lists each change in the selected window, newest first. Each row shows the date, the rate after the change, and the size of the move. A positive number is an increase. A negative number is a cut.
 
-## Run locally
+## Source
 
-```bash
-docker compose up --build
-```
-
-- Site: http://localhost:8080
-- API: http://localhost:8000/api/v1/rate
-- Metrics: http://localhost:8000/metrics
-- Prometheus: http://localhost:9090
-
-Local Prometheus is not behind the public `/healthz` path.
-
-## Tests
-
-Python 3.12 matches the backend image.
-
-```bash
-pip install -r apps/backend/requirements-dev.txt
-python -m pytest
-```
-
-## Repository
-
-- `apps/backend` — FastAPI. It caches the series and exposes the rate, history, health, and metrics endpoints.
-- `apps/frontend` — static page served by nginx. In Docker Compose, nginx proxies `/api` to the backend.
-- `infra` — Terraform for a small AKS cluster, a Basic registry, and a virtual network. Non-prod is `10.20.0.0/16`. The prod network, not deployed, is `10.30.0.0/16`.
-- `k8s` — Kustomize manifests for the site, Prometheus, and the ingress. ingress-nginx and cert-manager are installed with Helm.
-- `.github/workflows` — CI tests the backend, builds both images, renders the manifests, and validates Terraform. Deploy is a manual workflow.
-
-## Azure
-
-The live environment is subscription `wigyarn`, resource group `rg-rateboard-nonprod`, cluster `aks-rateboard-nonprod`, in Canada Central. It is two `Standard_B2s` nodes on the AKS Free tier, plus a Basic registry. Log Analytics and other paid add-ons are off.
-
-```bash
-terraform -chdir=infra/environments/non-prod init
-terraform -chdir=infra/environments/non-prod apply
-kubectl kustomize k8s/overlays/non-prod
-```
-
-The registry name includes a random suffix, so read it from the Terraform output. The deploy workflow retags `rateboard-backend:local` and `rateboard-frontend:local` to that registry and the git SHA, then waits until the backend, frontend, and Prometheus roll out. The backend rollout stays pending while the Valet fetch is failing, because `/readyz` reports the cache.
-
-GitHub Actions uses a service principal with Contributor on the resource group and `AcrPush` on the registry, stored as `AZURE_CREDENTIALS`. The first deploy can install ingress-nginx and cert-manager.
+The figures come from the Bank of Canada. Rateboard is an independent display and is not affiliated with the Bank. The links at the bottom of the page go to the Bank’s terms and to the original series.
