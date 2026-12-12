@@ -3,6 +3,16 @@ controller:
   # /healthz on the public host is the Prometheus UI. The controller's own
   # probe has to live somewhere else or nginx answers it before ingress routing.
   healthCheckPath: /ingress-health
+  livenessProbe:
+    httpGet:
+      path: /ingress-health
+      port: 10254
+      scheme: HTTP
+  readinessProbe:
+    httpGet:
+      path: /ingress-health
+      port: 10254
+      scheme: HTTP
   # Chart 4.12 compares this with the string "false". An empty map makes Helm
   # fail the comparison, so the key has to be set.
   extraArgs:
