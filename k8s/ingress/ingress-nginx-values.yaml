@@ -13,3 +13,7 @@ controller:
       memory: 256Mi
   service:
     type: LoadBalancer
+    # Azure only marks a node healthy on HTTP 200. The controller's
+    # catch-all "/" is 404, which takes the load balancer out of service.
+    annotations:
+      service.beta.kubernetes.io/azure-load-balancer-health-probe-request-path: /healthz

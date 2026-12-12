@@ -9,10 +9,10 @@ spec:
   ingressClassName: nginx
   tls:
     - hosts:
-        - rateboard.example.com
+        - rateboard.wigyarn.com
       secretName: rateboard-tls
   rules:
-    - host: rateboard.example.com
+    - host: rateboard.wigyarn.com
       http:
         paths:
           - path: /api

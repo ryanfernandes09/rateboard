@@ -18,7 +18,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/rules/0/host
-        value: nonprod.rateboard.example.com
+        value: rateboard.wigyarn.com
       - op: replace
         path: /spec/tls/0/hosts/0
-        value: nonprod.rateboard.example.com
+        value: rateboard.wigyarn.com
