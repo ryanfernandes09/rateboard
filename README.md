@@ -20,6 +20,10 @@ The line stays flat while the rate is unchanged and steps up or down when the Ba
 
 The table under the chart lists each change in the selected window, newest first. Each row shows the date, the rate after the change, and the size of the move. A positive number is an increase. A negative number is a cut.
 
+## Availability
+
+[https://rateboard.wigyarn.com/healthz](https://rateboard.wigyarn.com/healthz) shows availability data: whether the service is up now, and what share of the last day it was up. The same page also shows how many requests it is handling, how often those requests fail, and how long they take.
+
 ## Source
 
 The figures come from the Bank of Canada. Rateboard is an independent display and is not affiliated with the Bank. The links at the bottom of the page go to the Bank’s terms and to the original series.
