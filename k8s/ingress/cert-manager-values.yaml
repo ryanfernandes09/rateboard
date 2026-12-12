@@ -1,5 +1,11 @@
 crds:
   enabled: true
+# Any Ingress with a tls block and no issuer of its own uses this ClusterIssuer.
+# Hosts have to be names under wigyarn.com that already point at the ingress.
+ingressShim:
+  defaultIssuerName: letsencrypt-prod
+  defaultIssuerKind: ClusterIssuer
+  defaultIssuerGroup: cert-manager.io
 resources:
   requests:
     cpu: 20m
