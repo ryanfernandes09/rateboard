@@ -175,8 +175,13 @@ h2 {
 .chart-grid { stroke: var(--line); stroke-width: 1; }
 
 .chart-label {
+  fill: var(--ink);
   font-family: Outfit, sans-serif;
   font-size: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .chart-label { fill: #ffffff; }
 }
 
 .chart-empty {

@@ -9,6 +9,9 @@ images:
   - name: rateboard-frontend
     newName: rateboard-frontend
     newTag: local
+  - name: rateboard-dashboard
+    newName: rateboard-dashboard
+    newTag: local
 patches:
   - target:
       group: networking.k8s.io

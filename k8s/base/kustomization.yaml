@@ -10,6 +10,8 @@ resources:
   - ingress.yaml
   - prometheus-deployment.yaml
   - prometheus-service.yaml
+  - dashboard-deployment.yaml
+  - dashboard-service.yaml
 configMapGenerator:
   - name: prometheus-config
     files:
