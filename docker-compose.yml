@@ -1,0 +1,30 @@
+services:
+  backend:
+    build:
+      context: ./apps/backend
+    environment:
+      CACHE_TTL_SECONDS: "3600"
+      BOC_LOOKBACK_DAYS: "1825"
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  frontend:
+    build:
+      context: ./apps/frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy

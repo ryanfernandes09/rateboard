@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rateboard · Bank of Canada policy rate</title>
+    <meta
+      name="description"
+      content="The current Bank of Canada policy interest rate and recent changes, from the official Valet series."
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231a1814'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Georgia' font-size='16' fill='%23f3efe6'%3ER%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,640&family=Outfit:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="/">Rateboard</a>
+      <p class="header-note">Bank of Canada · Policy rate</p>
+    </header>
+
+    <main>
+      <section class="hero" aria-live="polite">
+        <p class="eyebrow" id="eyebrow">Target for the overnight rate</p>
+        <p class="rate" id="rate">—</p>
+        <p class="status" id="status">Loading the latest policy rate…</p>
+        <p class="delta" id="delta"></p>
+        <button class="retry" id="retry" type="button" hidden>Try again</button>
+      </section>
+
+      <section class="panel" aria-labelledby="history-heading">
+        <div class="section-head">
+          <h2 id="history-heading">History</h2>
+          <div class="range" role="group" aria-label="History range">
+            <button type="button" data-years="1">1Y</button>
+            <button type="button" data-years="5" class="is-selected" aria-pressed="true">5Y</button>
+          </div>
+        </div>
+        <div id="chart" class="chart"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="changes-heading">
+        <h2 id="changes-heading">Changes</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Rate</th>
+                <th scope="col">Change</th>
+              </tr>
+            </thead>
+            <tbody id="changes">
+              <tr>
+                <td colspan="3">Loading…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note" id="window-note"></p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Source: Bank of Canada Valet API, series V39079. Rateboard is an independent
+        display and is not affiliated with the Bank of Canada.
+      </p>
+      <p>
+        <a id="terms" href="https://www.bankofcanada.ca/terms/">Bank of Canada terms</a>
+        ·
+        <a id="source" href="https://www.bankofcanada.ca/valet/observations/V39079/json">Series data</a>
+      </p>
+    </footer>
+
+    <noscript>Rateboard needs JavaScript to load the latest policy rate.</noscript>
+    <script src="app.js"></script>
+  </body>
+</html>

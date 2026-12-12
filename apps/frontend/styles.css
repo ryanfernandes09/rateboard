@@ -1,0 +1,237 @@
+:root {
+  --paper: #f3efe6;
+  --panel: #faf8f4;
+  --ink: #1a1814;
+  --muted: #6d675e;
+  --line: #ddd6c8;
+  --accent: #1f6b4a;
+  --shadow: 0 1px 0 rgba(26, 24, 20, 0.04);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #141210;
+    --panel: #1c1916;
+    --ink: #f3efe6;
+    --muted: #b7b0a4;
+    --line: #3a342c;
+    --accent: #8dcead;
+    --shadow: none;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Outfit, "Avenir Next", "Segoe UI", sans-serif;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.site-header,
+main,
+.site-footer {
+  width: min(960px, calc(100% - 2.5rem));
+  margin-inline: auto;
+}
+
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 1.5rem 0 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.wordmark {
+  color: inherit;
+  font-family: Fraunces, Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+
+.header-note,
+.eyebrow,
+.status,
+.note,
+.site-footer,
+.chart-label {
+  color: var(--muted);
+}
+
+.header-note,
+.eyebrow {
+  margin: 0;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+main { padding-bottom: 3rem; }
+
+.hero { padding: 2.5rem 0 1.5rem; }
+
+.rate {
+  margin: 0.35rem 0 0.75rem;
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(4.75rem, 14vw, 8.5rem);
+  font-weight: 560;
+  letter-spacing: -0.045em;
+  line-height: 0.88;
+}
+
+.status,
+.delta { margin: 0.25rem 0; }
+
+.delta { font-size: 1.05rem; }
+
+.retry {
+  margin-top: 1rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.retry:hover { border-color: var(--ink); }
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.panel {
+  margin-top: 1.5rem;
+  padding: 1.25rem 0 0.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+h2 {
+  margin: 0;
+  font-family: Fraunces, Georgia, serif;
+  font-size: 1.7rem;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+}
+
+.range { display: flex; gap: 0.35rem; }
+
+.range button {
+  min-width: 3rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.range button.is-selected {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.chart {
+  margin: 1rem 0 0.5rem;
+  padding: 0.75rem 0.25rem 0.25rem;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  min-height: 240px;
+}
+
+.chart svg { display: block; width: 100%; height: auto; }
+
+.chart-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-grid { stroke: var(--line); stroke-width: 1; }
+
+.chart-label {
+  font-family: Outfit, sans-serif;
+  font-size: 12px;
+}
+
+.chart-empty {
+  margin: 0;
+  padding: 4rem 1rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+table {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.7rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+th {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+td:nth-child(n + 2),
+th:nth-child(n + 2) { text-align: right; }
+
+.table-wrap { overflow-x: auto; }
+
+.note { margin: 0.8rem 0 0; font-size: 0.92rem; }
+
+.site-footer {
+  padding: 1.5rem 0 2.5rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+
+.site-footer a { color: var(--ink); }
+
+.site-footer p { margin: 0.3rem 0; }
+
+noscript {
+  display: block;
+  width: min(960px, calc(100% - 2.5rem));
+  margin: 1rem auto;
+}
+
+@media (max-width: 640px) {
+  .site-header { align-items: flex-start; flex-direction: column; gap: 0.25rem; }
+  .hero { padding-top: 1.75rem; }
+}

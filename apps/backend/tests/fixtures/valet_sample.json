@@ -1,0 +1,23 @@
+{
+  "terms": {
+    "url": "https://www.bankofcanada.ca/terms/"
+  },
+  "seriesDetail": {
+    "V39079": {
+      "label": "Target for the overnight rate",
+      "description": "Also called the policy interest rate.",
+      "dimension": { "key": "d", "name": "Date" },
+      "metadata": { "unit": "Percent", "frequency": "Business daily" }
+    }
+  },
+  "observations": [
+    { "d": "2024-06-06", "V39079": { "v": "4.75" } },
+    { "d": "2024-06-05", "V39079": { "v": "4.75" } },
+    { "d": "2024-07-25", "V39079": { "v": "4.50" } },
+    { "d": "2024-07-24", "V39079": { "v": "4.75" } },
+    { "d": "2024-07-26", "V39079": { "v": "4.50" } },
+    { "d": "2024-12-12", "V39079": { "v": "3.25" } },
+    { "d": "2024-12-11", "V39079": { "v": "3.25" } },
+    { "d": "2024-10-24", "V39079": { "v": "" } }
+  ]
+}

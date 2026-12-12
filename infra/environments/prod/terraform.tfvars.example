@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars if you want to override the defaults.
+# Authentication comes from the Azure CLI or ARM_* environment variables.
+# Prod is the same small shape as non-prod. It is a separate resource group,
+# not a larger cluster.
+
+location   = "canadacentral"
+node_count = 2
+vm_size    = "Standard_B2s"
