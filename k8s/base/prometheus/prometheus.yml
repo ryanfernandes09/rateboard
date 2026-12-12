@@ -1,0 +1,14 @@
+# Scrape target `backend:8000` is the Compose service name and the
+# Kubernetes Service name in the rateboard namespace.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/rules.yml
+
+scrape_configs:
+  - job_name: rateboard-backend
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["backend:8000"]

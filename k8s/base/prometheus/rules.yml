@@ -1,0 +1,31 @@
+groups:
+  - name: rateboard
+    rules:
+      - alert: RateboardBackendDown
+        expr: up{job="rateboard-backend"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Rateboard backend is not being scraped
+      - alert: RateboardCacheEmpty
+        expr: rateboard_cache_populated == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Rateboard has no cached policy rate
+      - alert: RateboardCacheStale
+        expr: rateboard_cache_age_seconds > 86400
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: Rateboard is still serving a policy rate fetched more than a day ago
+      - alert: RateboardUpstreamErrors
+        expr: increase(rateboard_boc_fetch_total{result="error"}[30m]) >= 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Bank of Canada fetches are failing

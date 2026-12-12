@@ -8,3 +8,10 @@ resources:
   - frontend-deployment.yaml
   - frontend-service.yaml
   - ingress.yaml
+  - prometheus-deployment.yaml
+  - prometheus-service.yaml
+configMapGenerator:
+  - name: prometheus-config
+    files:
+      - prometheus.yml=prometheus/prometheus.yml
+      - rules.yml=prometheus/rules.yml

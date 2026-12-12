@@ -34,13 +34,13 @@ variable "kubernetes_version" {
 }
 
 variable "vnet_address_space" {
-  description = "Address space for the virtual network."
+  description = "Address space for the virtual network. Distinct from non-prod so both can live in one subscription."
   type        = string
-  default     = "10.20.0.0/16"
+  default     = "10.30.0.0/16"
 }
 
 variable "aks_subnet_prefix" {
   description = "Address prefix for the AKS node subnet."
   type        = string
-  default     = "10.20.0.0/24"
+  default     = "10.30.0.0/24"
 }

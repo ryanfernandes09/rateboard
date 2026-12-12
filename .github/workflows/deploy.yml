@@ -1,0 +1,124 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Azure environment (resource group rg-rateboard-<name>)
+        type: choice
+        options:
+          - nonprod
+          - prod
+        default: nonprod
+      bootstrap:
+        description: Install ingress-nginx and cert-manager
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Resolve registry and cluster
+        id: azure
+        run: |
+          set -euo pipefail
+          ENV="${{ inputs.environment }}"
+          RG="rg-rateboard-${ENV}"
+          CLUSTER="aks-rateboard-${ENV}"
+          LOGIN="$(az acr list --resource-group "$RG" --query "[0].loginServer" -o tsv)"
+          NAME="$(az acr list --resource-group "$RG" --query "[0].name" -o tsv)"
+          if [ -z "$LOGIN" ]; then
+            echo "No container registry in ${RG}. Apply Terraform for this environment first."
+            exit 1
+          fi
+          echo "login_server=${LOGIN}" >> "$GITHUB_OUTPUT"
+          echo "acr_name=${NAME}" >> "$GITHUB_OUTPUT"
+          echo "resource_group=${RG}" >> "$GITHUB_OUTPUT"
+          echo "cluster=${CLUSTER}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push images
+        run: |
+          set -euo pipefail
+          az acr login --name "${{ steps.azure.outputs.acr_name }}"
+          REG="${{ steps.azure.outputs.login_server }}"
+          TAG="${{ github.sha }}"
+          docker build -t "${REG}/rateboard-backend:${TAG}" apps/backend
+          docker build -t "${REG}/rateboard-frontend:${TAG}" apps/frontend
+          docker push "${REG}/rateboard-backend:${TAG}"
+          docker push "${REG}/rateboard-frontend:${TAG}"
+
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: v1.31.4
+
+      - name: Install kustomize
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/kustomize.tar.gz \
+            "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.6.0/kustomize_v5.6.0_linux_amd64.tar.gz"
+          tar -xzf /tmp/kustomize.tar.gz -C /usr/local/bin kustomize
+          kustomize version
+
+      - name: Cluster credentials
+        run: |
+          az aks get-credentials \
+            --resource-group "${{ steps.azure.outputs.resource_group }}" \
+            --name "${{ steps.azure.outputs.cluster }}" \
+            --overwrite-existing \
+            --admin
+
+      - uses: azure/setup-helm@v4
+        if: ${{ inputs.bootstrap }}
+        with:
+          version: v3.16.3
+
+      - name: Install ingress-nginx and cert-manager
+        if: ${{ inputs.bootstrap }}
+        run: |
+          set -euo pipefail
+          helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+          helm repo add jetstack https://charts.jetstack.io
+          helm repo update
+          helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
+            --version 4.12.1 \
+            --namespace ingress-nginx --create-namespace \
+            --values k8s/ingress/ingress-nginx-values.yaml \
+            --wait --timeout 10m
+          helm upgrade --install cert-manager jetstack/cert-manager \
+            --version v1.16.2 \
+            --namespace cert-manager --create-namespace \
+            --values k8s/ingress/cert-manager-values.yaml \
+            --wait --timeout 10m
+
+      - name: Apply the app
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.environment }}" = "prod" ]; then
+            OVERLAY="prod"
+          else
+            OVERLAY="non-prod"
+          fi
+          cd "k8s/overlays/${OVERLAY}"
+          kustomize edit set image \
+            "rateboard-backend=${{ steps.azure.outputs.login_server }}/rateboard-backend:${{ github.sha }}" \
+            "rateboard-frontend=${{ steps.azure.outputs.login_server }}/rateboard-frontend:${{ github.sha }}"
+          kubectl apply -k .
+          kubectl -n rateboard rollout status deployment/backend --timeout=180s
+          kubectl -n rateboard rollout status deployment/frontend --timeout=180s
+          kubectl -n rateboard rollout status deployment/prometheus --timeout=180s

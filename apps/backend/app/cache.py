@@ -52,7 +52,12 @@ class RateCache:
     async def get(self) -> Snapshot:
         if self._snapshot is not None and not self._due():
             return self._snapshot
-        await self.refresh()
+        try:
+            await self.refresh()
+        except Exception as exc:
+            if self._snapshot is not None:
+                return self._snapshot
+            raise RateUnavailable("Bank of Canada rate data is unavailable") from exc
         if self._snapshot is None:
             raise RateUnavailable("Bank of Canada rate data is unavailable")
         return self._snapshot

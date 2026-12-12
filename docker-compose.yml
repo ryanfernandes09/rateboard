@@ -28,3 +28,18 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./k8s/base/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./k8s/base/prometheus/rules.yml:/etc/prometheus/rules.yml:ro
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=1d
+    depends_on:
+      backend:
+        condition: service_healthy

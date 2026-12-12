@@ -3,6 +3,8 @@
 # Prod is the same small shape as non-prod. It is a separate resource group,
 # not a larger cluster.
 
-location   = "canadacentral"
-node_count = 2
-vm_size    = "Standard_B2s"
+location           = "canadacentral"
+node_count         = 2
+vm_size            = "Standard_B2s"
+vnet_address_space = "10.30.0.0/16"
+aks_subnet_prefix  = "10.30.0.0/24"

@@ -1,7 +1,7 @@
 .PHONY: test dev build fmt
 
 test:
-	python3 -m pytest
+	python -m pytest
 
 dev:
 	docker compose up --build
