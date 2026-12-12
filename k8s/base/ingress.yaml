@@ -15,15 +15,15 @@ spec:
     - host: rateboard.wigyarn.com
       http:
         paths:
-          # Longer prefix than "/". Stays up when the site pods are down
-          # because it targets the Prometheus Service directly.
+          # Served by the dashboard, not the site pods, so it stays up
+          # when the frontend and backend are down.
           - path: /healthz
             pathType: Prefix
             backend:
               service:
-                name: prometheus
+                name: dashboard
                 port:
-                  number: 9090
+                  number: 80
           - path: /api
             pathType: Prefix
             backend:
