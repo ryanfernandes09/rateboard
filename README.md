@@ -2,13 +2,26 @@
 
 Rateboard shows the Bank of Canada policy interest rate (Valet series V39079), the latest change, and the decision history.
 
-## Layout
+The site is [https://rateboard.wigyarn.com](https://rateboard.wigyarn.com).
 
-- `apps/backend` — FastAPI service. It caches the Valet series and exposes `/api/v1/rate`, `/api/v1/history`, `/healthz`, `/readyz`, and `/metrics`.
-- `apps/frontend` — static page served by nginx. In Docker Compose, nginx proxies `/api` to the backend.
-- `infra` — Terraform for a small Azure Kubernetes Service cluster, a Basic registry, and a virtual network. Non-prod and prod are separate resource groups with the same two-node shape.
-- `k8s` — Kustomize manifests for the site and Prometheus. Ingress and cert-manager values are installed separately.
-- `.github/workflows` — CI tests the backend, builds both images, renders the manifests, and validates Terraform. Deploy is a manual workflow.
+## Public endpoints
+
+- Site: https://rateboard.wigyarn.com
+- Current rate: https://rateboard.wigyarn.com/api/v1/rate
+- History: https://rateboard.wigyarn.com/api/v1/history
+- Observability: https://rateboard.wigyarn.com/healthz
+
+`/healthz` is the Prometheus UI. The ingress sends that path to the Prometheus service, so the dashboard stays available when the frontend and backend pods are down. Prometheus scrapes the backend at `/metrics`. The alerts cover a missed scrape, an empty cache, a snapshot older than a day, and repeated Valet errors. They show up in that UI. Nothing pages from them.
+
+## DNS and certificates
+
+`wigyarn.com` is registered at Squarespace. `rateboard.wigyarn.com` is an A record to the ingress load balancer, `20.175.239.101`.
+
+Squarespace does not accept a wildcard host, so each new name is its own A record to that address. cert-manager issues a Let's Encrypt certificate for any Ingress host under `wigyarn.com` once the name resolves.
+
+## Behavior
+
+The backend loads the live series on startup. `/readyz` returns 503 until that fetch succeeds. If a later refresh fails, the API keeps serving the last good snapshot and sets `X-Rateboard-Stale: true`.
 
 ## Run locally
 
@@ -21,7 +34,7 @@ docker compose up --build
 - Metrics: http://localhost:8000/metrics
 - Prometheus: http://localhost:9090
 
-The backend loads the live Valet series on startup. `/readyz` returns 503 until that fetch succeeds. If a later refresh fails, the API keeps serving the last good snapshot and sets `X-Rateboard-Stale: true`.
+Local Prometheus is not behind the public `/healthz` path.
 
 ## Tests
 
@@ -32,50 +45,24 @@ pip install -r apps/backend/requirements-dev.txt
 python -m pytest
 ```
 
-## Kubernetes
+## Repository
 
-```bash
-kubectl kustomize k8s/overlays/non-prod
-```
-
-The rendered deployments use `rateboard-backend:local` and `rateboard-frontend:local`. The deploy workflow rewrites those to the environment registry and the git SHA.
-
-Prometheus runs in the `rateboard` namespace and scrapes `backend:8000/metrics`. It stays off the public ingress.
-
-```bash
-kubectl -n rateboard port-forward svc/prometheus 9090:9090
-```
-
-The ingress expects ingress-nginx and a cert-manager ClusterIssuer named `letsencrypt-prod`. Put a real email in `k8s/ingress/cluster-issuers.yaml` before applying that file. The hostnames in the overlays are `nonprod.rateboard.example.com` and `prod.rateboard.example.com`; change them to a domain you control.
-
-Alerts in `k8s/base/prometheus/rules.yml` cover a missed scrape, an empty cache, a snapshot older than a day, and repeated Valet errors. They show up in the Prometheus UI. Nothing pages from them yet.
+- `apps/backend` — FastAPI. It caches the series and exposes the rate, history, health, and metrics endpoints.
+- `apps/frontend` — static page served by nginx. In Docker Compose, nginx proxies `/api` to the backend.
+- `infra` — Terraform for a small AKS cluster, a Basic registry, and a virtual network. Non-prod is `10.20.0.0/16`. The prod network, not deployed, is `10.30.0.0/16`.
+- `k8s` — Kustomize manifests for the site, Prometheus, and the ingress. ingress-nginx and cert-manager are installed with Helm.
+- `.github/workflows` — CI tests the backend, builds both images, renders the manifests, and validates Terraform. Deploy is a manual workflow.
 
 ## Azure
+
+The live environment is subscription `wigyarn`, resource group `rg-rateboard-nonprod`, cluster `aks-rateboard-nonprod`, in Canada Central. It is two `Standard_B2s` nodes on the AKS Free tier, plus a Basic registry. Log Analytics and other paid add-ons are off.
 
 ```bash
 terraform -chdir=infra/environments/non-prod init
 terraform -chdir=infra/environments/non-prod apply
+kubectl kustomize k8s/overlays/non-prod
 ```
 
-Prod is the same command under `infra/environments/prod`. Its network is `10.30.0.0/16`. Non-prod stays on `10.20.0.0/16`, so both environments can exist in one subscription. Sign in with the Azure CLI, or set `ARM_*` variables.
+The registry name includes a random suffix, so read it from the Terraform output. The deploy workflow retags `rateboard-backend:local` and `rateboard-frontend:local` to that registry and the git SHA, then waits until the backend, frontend, and Prometheus roll out. The backend rollout stays pending while the Valet fetch is failing, because `/readyz` reports the cache.
 
-Terraform prints the resource group, cluster name, registry login server, and the `az aks get-credentials` command. The registry name includes a random suffix, so read it from the output after apply.
-
-## Deploy from GitHub Actions
-
-Run the **Deploy** workflow and choose `nonprod` or `prod`. Enable bootstrap on the first run to install ingress-nginx and cert-manager. Cluster issuers are left for you to apply after the email is set.
-
-Store `AZURE_CREDENTIALS` as a repository secret (or on the `nonprod` and `prod` GitHub environments). The JSON comes from a service principal that can manage the resource group. Contributor on the group can read the cluster admin kubeconfig. Pushing images also needs `AcrPush` on the registry:
-
-```bash
-az ad sp create-for-rbac --name rateboard-gha --role contributor \
-  --scopes /subscriptions/<subscription-id>/resourceGroups/rg-rateboard-nonprod \
-  --sdk-auth
-
-az role assignment create \
-  --assignee <app-id> \
-  --role AcrPush \
-  --scope "$(az acr show --resource-group rg-rateboard-nonprod --name <acr-name> --query id -o tsv)"
-```
-
-Repeat the scope for `rg-rateboard-prod` when that environment exists. The workflow finds the registry in the resource group, builds both images, pushes them with the commit SHA as the tag, and waits until the backend, frontend, and Prometheus roll out. The backend rollout stays pending while the Valet fetch is failing, because `/readyz` reports the cache.
+GitHub Actions uses a service principal with Contributor on the resource group and `AcrPush` on the registry, stored as `AZURE_CREDENTIALS`. The first deploy can install ingress-nginx and cert-manager.
