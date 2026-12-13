@@ -1,0 +1,54 @@
+name: Images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - ".github/workflows/images.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-nonprod
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: nonprod
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Resolve registry
+        id: azure
+        run: |
+          set -euo pipefail
+          RG="rg-rateboard-nonprod"
+          LOGIN="$(az acr list --resource-group "$RG" --query "[0].loginServer" -o tsv)"
+          NAME="$(az acr list --resource-group "$RG" --query "[0].name" -o tsv)"
+          if [ -z "$LOGIN" ]; then
+            echo "No container registry in ${RG}."
+            exit 1
+          fi
+          echo "login_server=${LOGIN}" >> "$GITHUB_OUTPUT"
+          echo "acr_name=${NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push images
+        run: |
+          set -euo pipefail
+          az acr login --name "${{ steps.azure.outputs.acr_name }}"
+          REG="${{ steps.azure.outputs.login_server }}"
+          TAG="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA}"
+          echo "Pushing ${TAG}"
+          for app in backend frontend dashboard; do
+            docker build -t "${REG}/rateboard-${app}:${TAG}" "apps/${app}"
+            docker push "${REG}/rateboard-${app}:${TAG}"
+          done

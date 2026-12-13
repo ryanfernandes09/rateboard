@@ -26,14 +26,18 @@ jobs:
         run: |
           docker build -t rateboard-backend:ci apps/backend
           docker build -t rateboard-frontend:ci apps/frontend
+          docker build -t rateboard-dashboard:ci apps/dashboard
       - name: Smoke-check the images
         run: |
           set -euo pipefail
           docker run -d --name rateboard-backend-ci -p 8000:8000 rateboard-backend:ci
           docker run -d --name rateboard-frontend-ci -p 8080:80 rateboard-frontend:ci
+          docker run -d --name rateboard-dashboard-ci -p 8090:80 rateboard-dashboard:ci
           ok=0
           for _ in $(seq 1 40); do
-            if curl -fsS http://127.0.0.1:8000/healthz >/dev/null && curl -fsS http://127.0.0.1:8080/ | grep -q Rateboard; then
+            if curl -fsS http://127.0.0.1:8000/healthz >/dev/null \
+              && curl -fsS http://127.0.0.1:8080/ | grep -q Rateboard \
+              && curl -fsS http://127.0.0.1:8090/healthz/ | grep -q "Availability and reliability"; then
               ok=1
               break
             fi
@@ -42,6 +46,7 @@ jobs:
           if [ "$ok" -ne 1 ]; then
             docker logs rateboard-backend-ci || true
             docker logs rateboard-frontend-ci || true
+            docker logs rateboard-dashboard-ci || true
             exit 1
           fi
           curl -fsS http://127.0.0.1:8000/healthz
@@ -49,7 +54,7 @@ jobs:
       - name: Remove smoke containers
         if: always()
         run: |
-          docker rm -f rateboard-backend-ci rateboard-frontend-ci
+          docker rm -f rateboard-backend-ci rateboard-frontend-ci rateboard-dashboard-ci
 
   manifests:
     runs-on: ubuntu-latest
