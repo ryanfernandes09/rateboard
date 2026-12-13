@@ -12,6 +12,7 @@ const retryEl = document.querySelector("#retry");
 const chartEl = document.querySelector("#chart");
 const changesEl = document.querySelector("#changes");
 const windowNoteEl = document.querySelector("#window-note");
+const quotesEl = document.querySelector("#quotes");
 
 retryEl.addEventListener("click", load);
 document.querySelector(".range").addEventListener("click", (event) => {
@@ -47,6 +48,7 @@ async function load() {
     statusEl.textContent = "The Bank of Canada series could not be loaded.";
     retryEl.hidden = false;
     chartEl.innerHTML = '<p class="chart-empty">History is unavailable.</p>';
+    quotesEl.innerHTML = '<p class="note">Related figures are unavailable.</p>';
     changesEl.innerHTML = '<tr><td colspan="3">No data.</td></tr>';
     windowNoteEl.textContent = "";
     console.error(error);
@@ -73,6 +75,7 @@ function render() {
   deltaEl.textContent = deltaLine(rate);
   document.querySelector("#terms").href = rate.terms_url;
   document.querySelector("#source").href = rate.source_url;
+  renderContext(rate);
 
   const points = seriesForRange(history.points, state.years);
   renderChart(points);
@@ -80,6 +83,91 @@ function render() {
   const rangeLabel = state.years === 1 ? "year" : `${state.years} years`;
   windowNoteEl.textContent =
     `Changes in the last ${rangeLabel}. The line starts at the rate already in effect, which is not always a decision date.`;
+}
+
+function renderContext(rate) {
+  const byKey = Object.fromEntries((rate.quotes || []).map((quote) => [quote.key, quote]));
+  const cards = [
+    announcementCard(rate.next_announcement),
+    percentCard("CORRA", byKey.corra, "Overnight collateral funding"),
+    bondCard(byKey),
+    percentCard("Prime rate", byKey.prime, "Chartered bank prime lending rate"),
+    percentCard("5-year mortgage", byKey.mortgage_5y, "Posted conventional rate"),
+    fxCard(byKey.usd_cad),
+    cpiCard(rate.cpi),
+  ].filter(Boolean);
+  quotesEl.innerHTML = cards.join("") || '<p class="note">Related figures are unavailable.</p>';
+}
+
+function announcementCard(announcement) {
+  if (!announcement) return "";
+  const report = announcement.with_monetary_policy_report
+    ? "With the Monetary Policy Report. "
+    : "";
+  return card(
+    "Next announcement",
+    formatDate(announcement.date),
+    `${report}9:45 a.m. Eastern Time.`,
+  );
+}
+
+function percentCard(title, quote, note) {
+  if (!quote) return "";
+  return card(title, formatPercent(quote.value), `${note}. ${asOf(quote.date)}`);
+}
+
+function fxCard(quote) {
+  if (!quote) return "";
+  return card(
+    "Canadian dollar",
+    Number(quote.value).toFixed(4),
+    `Canadian dollars per US dollar. ${asOf(quote.date)}`,
+  );
+}
+
+function bondCard(byKey) {
+  const bonds = [byKey.bond_2y, byKey.bond_5y, byKey.bond_10y].filter(Boolean);
+  if (bonds.length === 0) return "";
+  const lines = bonds
+    .map((quote) => `<li><span>${quote.label}</span><span>${formatPercent(quote.value)}</span></li>`)
+    .join("");
+  const dates = bonds.map((quote) => quote.date);
+  return `<article class="quote">
+      <h3>Government of Canada bonds</h3>
+      <ul class="lines">${lines}</ul>
+      <p class="meta">Benchmark yields. ${asOf(dates.sort().at(-1))}</p>
+    </article>`;
+}
+
+function cpiCard(cpi) {
+  if (!cpi) return "";
+  const change = cpiChange(cpi.change_12m);
+  const movement = change ? `${change} ` : "";
+  return card(
+    "Consumer price index",
+    Number(cpi.value).toFixed(1),
+    `${movement}All-items, 2002 = 100. ${formatMonth(cpi.date)}.`,
+  );
+}
+
+function cpiChange(value) {
+  if (value === null || value === undefined) return "";
+  const amount = Math.abs(value).toFixed(1);
+  if (Number(value) === 0) return "Unchanged from a year earlier.";
+  const direction = value > 0 ? "Up" : "Down";
+  return `${direction} ${amount}% from a year earlier.`;
+}
+
+function card(title, value, meta) {
+  return `<article class="quote">
+      <h3>${title}</h3>
+      <p class="value">${value}</p>
+      <p class="meta">${meta}</p>
+    </article>`;
+}
+
+function asOf(iso) {
+  return `As of ${formatDate(iso)}.`;
 }
 
 function statusLine(rate) {
@@ -214,6 +302,15 @@ function signed(value) {
 
 function roundRate(value) {
   return Math.round(Number(value) * 10000) / 10000;
+}
+
+function formatMonth(iso) {
+  const [year, month] = iso.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-CA", {
+    year: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
 }
 
 function formatDate(iso) {

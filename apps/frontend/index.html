@@ -32,6 +32,13 @@
         <button class="retry" id="retry" type="button" hidden>Try again</button>
       </section>
 
+      <section class="panel" aria-labelledby="context-heading">
+        <h2 id="context-heading">Alongside the policy rate</h2>
+        <div class="quotes" id="quotes">
+          <p class="note">Loading related figures…</p>
+        </div>
+      </section>
+
       <section class="panel" aria-labelledby="history-heading">
         <div class="section-head">
           <h2 id="history-heading">History</h2>
@@ -67,8 +74,9 @@
 
     <footer class="site-footer">
       <p>
-        Source: Bank of Canada Valet API, series V39079. Rateboard is an independent
-        display and is not affiliated with the Bank of Canada.
+        The policy rate and the other market figures are published by the Bank of Canada.
+        The consumer price index is published by Statistics Canada. Rateboard is an
+        independent display and is not affiliated with either.
       </p>
       <p>
         <a id="terms" href="https://www.bankofcanada.ca/terms/">Bank of Canada terms</a>
@@ -78,6 +86,6 @@
     </footer>
 
     <noscript>Rateboard needs JavaScript to load the latest policy rate.</noscript>
-    <script src="app.js"></script>
+    <script src="app.js?v=20261213"></script>
   </body>
 </html>

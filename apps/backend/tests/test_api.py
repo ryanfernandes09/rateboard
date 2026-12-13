@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from app.boc import parse_series
+from app.boc import FetchResult, parse_series
 from app.cache import RateCache
 from app.config import Settings
 from app.main import create_app
@@ -30,7 +30,7 @@ class FakeFetcher:
         self.calls += 1
         if self.error is not None:
             raise self.error
-        return SERIES
+        return FetchResult(series=SERIES)
 
 
 def _client(fetcher: FakeFetcher) -> TestClient:

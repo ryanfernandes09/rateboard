@@ -14,7 +14,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from app import metrics
-from app.boc import RateUnavailable, SeriesData
+from app.boc import Announcement, Quote, RateUnavailable, SeriesData
+from app.statcan import CpiReading
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +27,9 @@ class Snapshot:
     series: SeriesData
     fetched_at: datetime
     stale: bool
+    quotes: tuple[Quote, ...] = ()
+    announcement: Announcement | None = None
+    cpi: CpiReading | None = None
 
 
 class RateCache:
@@ -74,7 +78,7 @@ class RateCache:
     async def _refresh_locked(self) -> None:
         started = time.perf_counter()
         try:
-            series = await self._fetcher.fetch()
+            result = await self._fetcher.fetch()
         except Exception:
             metrics.FETCHES.labels("error").inc()
             metrics.FETCH_DURATION.observe(time.perf_counter() - started)
@@ -85,6 +89,9 @@ class RateCache:
                 series=self._snapshot.series,
                 fetched_at=self._snapshot.fetched_at,
                 stale=True,
+                quotes=self._snapshot.quotes,
+                announcement=self._snapshot.announcement,
+                cpi=self._snapshot.cpi,
             )
             log.exception("Bank of Canada refresh failed; serving the previous snapshot")
             return
@@ -92,9 +99,16 @@ class RateCache:
         metrics.FETCHES.labels("success").inc()
         metrics.FETCH_DURATION.observe(time.perf_counter() - started)
         fetched_at = datetime.now(timezone.utc)
-        self._snapshot = Snapshot(series=series, fetched_at=fetched_at, stale=False)
+        self._snapshot = Snapshot(
+            series=result.series,
+            fetched_at=fetched_at,
+            stale=False,
+            quotes=result.quotes,
+            announcement=result.announcement,
+            cpi=result.cpi,
+        )
         self._next_attempt_at = fetched_at + timedelta(seconds=self.ttl_seconds)
-        metrics.POLICY_RATE.set(float(series.observations[-1].rate))
+        metrics.POLICY_RATE.set(float(result.series.observations[-1].rate))
 
 
 def bind_cache_metrics(cache: RateCache) -> None:
