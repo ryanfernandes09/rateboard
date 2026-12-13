@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: images-nonprod
@@ -27,6 +27,18 @@ jobs:
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
+      - name: Install kustomize and flux
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/kustomize.tar.gz \
+            "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.6.0/kustomize_v5.6.0_linux_amd64.tar.gz"
+          tar -xzf /tmp/kustomize.tar.gz -C /usr/local/bin kustomize
+          curl -fsSL -o /tmp/flux.tar.gz \
+            "https://github.com/fluxcd/flux2/releases/download/v2.10.2/flux_2.10.2_linux_amd64.tar.gz"
+          tar -xzf /tmp/flux.tar.gz -C /usr/local/bin flux
+          kustomize version
+          flux --version
+
       - name: Resolve registry
         id: azure
         run: |
@@ -42,13 +54,41 @@ jobs:
           echo "acr_name=${NAME}" >> "$GITHUB_OUTPUT"
 
       - name: Build and push images
+        id: images
         run: |
           set -euo pipefail
           az acr login --name "${{ steps.azure.outputs.acr_name }}"
           REG="${{ steps.azure.outputs.login_server }}"
           TAG="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "Pushing ${TAG}"
           for app in backend frontend dashboard; do
             docker build -t "${REG}/rateboard-${app}:${TAG}" "apps/${app}"
             docker push "${REG}/rateboard-${app}:${TAG}"
           done
+          cd k8s/overlays/non-prod
+          kustomize edit set image \
+            "rateboard-backend=${REG}/rateboard-backend:${TAG}" \
+            "rateboard-frontend=${REG}/rateboard-frontend:${TAG}" \
+            "rateboard-dashboard=${REG}/rateboard-dashboard:${TAG}"
+
+      - name: Commit image tags
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add k8s/overlays/non-prod/kustomization.yaml
+          git commit -m "Update non-prod image tags"
+          git push
+
+      - name: Publish the manifest artifact
+        run: |
+          set -euo pipefail
+          REG="${{ steps.azure.outputs.login_server }}"
+          TAG="${{ steps.images.outputs.tag }}"
+          REV="$(git rev-parse --abbrev-ref HEAD)@$(git rev-parse HEAD)"
+          flux push artifact "oci://${REG}/rateboard-manifests:${TAG}" \
+            --path=k8s \
+            --source="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --revision="${REV}"
+          flux tag artifact "oci://${REG}/rateboard-manifests:${TAG}" --tag latest

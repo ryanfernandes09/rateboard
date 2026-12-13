@@ -6,10 +6,10 @@ metadata:
 spec:
   interval: 1m
   sourceRef:
-    # Owned by the Azure Flux configuration named rateboard.
-    kind: GitRepository
+    kind: OCIRepository
     name: rateboard
-  path: ./k8s/overlays/non-prod
+  # The artifact root is the k8s directory.
+  path: ./overlays/non-prod
   prune: true
   wait: true
   timeout: 5m
