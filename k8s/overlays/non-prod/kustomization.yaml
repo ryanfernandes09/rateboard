@@ -4,14 +4,14 @@ resources:
   - ../../base
 images:
   - name: rateboard-backend
-    newName: rateboardnonprod6wgv.azurecr.io/rateboard-backend # {"$imagepolicy": "flux-system:rateboard-backend:name"}
-    newTag: deac92a5b89063458f1b52203b9291c41bfad0d63b4a601acad941746a895a07 # {"$imagepolicy": "flux-system:rateboard-backend:tag"}
+    newName: rateboardnonprod6wgv.azurecr.io/rateboard-backend
+    newTag: deac92a5b89063458f1b52203b9291c41bfad0d63b4a601acad941746a895a07
   - name: rateboard-frontend
-    newName: rateboardnonprod6wgv.azurecr.io/rateboard-frontend # {"$imagepolicy": "flux-system:rateboard-frontend:name"}
-    newTag: deac92a5b890-status # {"$imagepolicy": "flux-system:rateboard-frontend:tag"}
+    newName: rateboardnonprod6wgv.azurecr.io/rateboard-frontend
+    newTag: deac92a5b890-status
   - name: rateboard-dashboard
-    newName: rateboardnonprod6wgv.azurecr.io/rateboard-dashboard # {"$imagepolicy": "flux-system:rateboard-dashboard:name"}
-    newTag: deac92a5b890-status2 # {"$imagepolicy": "flux-system:rateboard-dashboard:tag"}
+    newName: rateboardnonprod6wgv.azurecr.io/rateboard-dashboard
+    newTag: deac92a5b890-status2
 patches:
   - target:
       group: networking.k8s.io

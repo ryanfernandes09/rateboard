@@ -1,0 +1,11 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: rateboard
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: oci://rateboardnonprod6wgv.azurecr.io/rateboard-manifests
+  provider: azure
+  ref:
+    tag: latest
