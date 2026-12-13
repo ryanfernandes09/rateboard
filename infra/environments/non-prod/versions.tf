@@ -24,5 +24,6 @@ provider "azurerm" {
     "Microsoft.ContainerRegistry",
     "Microsoft.Network",
     "Microsoft.ManagedIdentity",
+    "Microsoft.KubernetesConfiguration",
   ]
 }

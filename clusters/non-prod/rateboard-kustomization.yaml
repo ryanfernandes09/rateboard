@@ -1,0 +1,15 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: rateboard
+  namespace: flux-system
+spec:
+  interval: 1m
+  sourceRef:
+    # Owned by the Azure Flux configuration named rateboard.
+    kind: GitRepository
+    name: rateboard
+  path: ./k8s/overlays/non-prod
+  prune: true
+  wait: true
+  timeout: 5m
