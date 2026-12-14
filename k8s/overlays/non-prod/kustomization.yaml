@@ -5,13 +5,13 @@ resources:
 images:
   - name: rateboard-backend
     newName: rateboardnonprod6wgv.azurecr.io/rateboard-backend
-    newTag: deac92a5b89063458f1b52203b9291c41bfad0d63b4a601acad941746a895a07
+    newTag: 20261214000554-797d481dda31c547b1a861148ab8314c7e26e5f0b9e502b583637ba0c397eb23
   - name: rateboard-frontend
     newName: rateboardnonprod6wgv.azurecr.io/rateboard-frontend
-    newTag: deac92a5b890-status
+    newTag: 20261214000554-797d481dda31c547b1a861148ab8314c7e26e5f0b9e502b583637ba0c397eb23
   - name: rateboard-dashboard
     newName: rateboardnonprod6wgv.azurecr.io/rateboard-dashboard
-    newTag: deac92a5b890-status2
+    newTag: 20261214000554-797d481dda31c547b1a861148ab8314c7e26e5f0b9e502b583637ba0c397eb23
 patches:
   - target:
       group: networking.k8s.io
