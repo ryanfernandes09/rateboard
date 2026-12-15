@@ -6,7 +6,7 @@ Open [https://rateboard.wigyarn.com](https://rateboard.wigyarn.com). No account 
 
 ## Problem
 
-Teams need a simple, reliable way to surface Bank of Canada policy rate data with low operational overhead.
+Teams need a simple, reliable way to surface Bank of Canada policy rate data *AND* Statistics Canada CPI data on the same page.
 
 ## Approach
 
