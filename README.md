@@ -10,17 +10,16 @@ Teams need a simple, reliable way to surface Bank of Canada policy rate data wit
 
 ## Approach
 
-End-to-end ownership of a small monorepo: Terraform-provisioned AKS, GitHub Actions CI/CD, Kubernetes manifests, a frontend and backend with caching, Let’s Encrypt, and basic observability.
-
+End-to-end ownership of a small monorepo: Terraform-provisioned AKS, GitHub Actions CI, GitOps CD using Flux, Kubernetes manifests, a frontend and backend with caching, valid ssl certificates and an observability dashboard.
 ## Outcome
 
 Live service at [https://rateboard.wigyarn.com](https://rateboard.wigyarn.com), with availability at [https://rateboard.wigyarn.com/healthz](https://rateboard.wigyarn.com/healthz). The path from infrastructure through the running application is the same one described below.
 
 ## What this demonstrates
 
-- Infrastructure as Code with Terraform and AKS
-- CI/CD with GitHub Actions
-- Kubernetes deployment and basic reliability patterns
+- Infrastructure as Code with Terraform and Azure
+- CI/CD with GitHub Actions and Flux
+- Kubernetes deployment and reliability patterns.
 - Observability, including a health endpoint and Prometheus metrics
 - End-to-end ownership of a multi-component system
 
