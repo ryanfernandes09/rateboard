@@ -45,6 +45,21 @@ CACHE_POPULATED = Gauge(
     "rateboard_cache_populated",
     "1 when a policy-rate snapshot is cached, otherwise 0.",
 )
+SNAPSHOT_REJECTED = Counter(
+    "rateboard_snapshot_rejected_total",
+    "Fetched snapshots refused because a print failed a quality check.",
+    ["reason"],
+)
+ANNOUNCEMENT_READY = Gauge(
+    "rateboard_announcement_ready",
+    "1 when the feed, cache, and rate contract are ready for an announcement.",
+    ["announcement"],
+)
+ANNOUNCEMENT_MINUTES = Gauge(
+    "rateboard_announcement_minutes_after_publication",
+    "Minutes from 9:45 America/Toronto until the new policy-rate print was observed.",
+    ["announcement"],
+)
 
 
 class MetricsMiddleware:

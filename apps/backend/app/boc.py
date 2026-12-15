@@ -96,6 +96,7 @@ class Summary:
 
 @dataclass(frozen=True)
 class Quote:
+    series_id: str
     key: str
     label: str
     value: Decimal
@@ -192,7 +193,16 @@ def latest_quotes(payload: dict) -> tuple[Quote, ...]:
         found = latest.get(series_id)
         if found is None:
             continue
-        quotes.append(Quote(key=key, label=label, value=found[1], date=found[0], unit=unit))
+        quotes.append(
+            Quote(
+                series_id=series_id,
+                key=key,
+                label=label,
+                value=found[1],
+                date=found[0],
+                unit=unit,
+            )
+        )
     return tuple(quotes)
 
 

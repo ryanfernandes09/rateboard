@@ -1,6 +1,7 @@
 const state = {
   rate: null,
   history: null,
+  readiness: null,
   years: 5,
 };
 
@@ -33,16 +34,19 @@ async function load() {
   retryEl.hidden = true;
   statusEl.textContent = "Loading the latest policy rate…";
   try {
-    const [rate, history] = await Promise.all([
+    const [rate, history, readiness] = await Promise.all([
       fetchJSON("/api/v1/rate"),
       fetchJSON("/api/v1/history"),
+      fetchJSON("/api/v1/readiness").catch(() => null),
     ]);
     state.rate = rate;
     state.history = history;
+    state.readiness = readiness;
     render();
   } catch (error) {
     state.rate = null;
     state.history = null;
+    state.readiness = null;
     rateEl.textContent = "—";
     deltaEl.textContent = "";
     statusEl.textContent = "The Bank of Canada series could not be loaded.";
@@ -88,7 +92,7 @@ function render() {
 function renderContext(rate) {
   const byKey = Object.fromEntries((rate.quotes || []).map((quote) => [quote.key, quote]));
   const cards = [
-    announcementCard(rate.next_announcement),
+    announcementCard(rate.next_announcement, state.readiness),
     percentCard("CORRA", byKey.corra, "Overnight collateral funding"),
     bondCard(byKey),
     percentCard("Prime rate", byKey.prime, "Chartered bank prime lending rate"),
@@ -99,7 +103,7 @@ function renderContext(rate) {
   quotesEl.innerHTML = cards.join("") || '<p class="note">Related figures are unavailable.</p>';
 }
 
-function announcementCard(announcement) {
+function announcementCard(announcement, readiness) {
   if (!announcement) return "";
   const report = announcement.with_monetary_policy_report
     ? "With the Monetary Policy Report. "
@@ -107,8 +111,25 @@ function announcementCard(announcement) {
   return card(
     "Next announcement",
     formatDate(announcement.date),
-    `${report}9:45 a.m. Eastern Time.`,
+    `${report}9:45 a.m. Eastern Time. ${readinessLine(readiness)}`.trim(),
   );
+}
+
+function readinessLine(readiness) {
+  if (!readiness) return "";
+  const minutes = readiness.minutes_after_publication;
+  if (minutes !== null && minutes !== undefined) {
+    if (minutes === 0) return "The new rate was observed at publication.";
+    const when = minutes > 0 ? "after" : "before";
+    return `The new rate was observed ${Math.abs(minutes)} minutes ${when} publication.`;
+  }
+  if (readiness.ahead_of_publication) {
+    return readiness.ready
+      ? "Feed, cache, and contract are ready for this announcement."
+      : "Not ready for this announcement.";
+  }
+  if (!readiness.ready) return "Waiting for the new rate.";
+  return "";
 }
 
 function percentCard(title, quote, note) {
