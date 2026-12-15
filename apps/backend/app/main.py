@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import logging
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import Response as RawResponse
@@ -15,7 +17,17 @@ from app.boc import BocClient, RateUnavailable, summarize
 from app.cache import RateCache, bind_cache_metrics
 from app.config import Settings
 from app.metrics import MetricsMiddleware, metrics_payload
-from app.schemas import HistoryResponse, RateResponse, history_response, rate_response
+from app.readiness import assess
+from app.schemas import (
+    CheckModel,
+    HistoryResponse,
+    RateResponse,
+    ReadinessResponse,
+    history_response,
+    rate_response,
+)
+
+EXAMPLE_PATH = Path(__file__).resolve().parent.parent / "contracts" / "rate.v1.example.json"
 
 log = logging.getLogger("rateboard")
 
@@ -26,9 +38,7 @@ logging.basicConfig(
 
 
 def _retry_delay(cache: RateCache) -> int:
-    if cache.populated:
-        return cache.ttl_seconds
-    return min(60, cache.ttl_seconds)
+    return cache.seconds_until_retry()
 
 
 async def _refresh_loop(cache: RateCache) -> None:
@@ -46,6 +56,7 @@ def create_app(cache: RateCache | None = None, settings: Settings | None = None)
     settings = settings or Settings.from_env()
     if cache is None:
         cache = RateCache(BocClient(settings), ttl_seconds=settings.cache_ttl_seconds)
+    cache.settings = settings
     bind_cache_metrics(cache)
 
     @asynccontextmanager
@@ -84,6 +95,23 @@ def create_app(cache: RateCache | None = None, settings: Settings | None = None)
         if not request.app.state.cache.populated:
             raise HTTPException(status_code=503, detail="rate data is not ready")
         return {"status": "ready"}
+
+    @app.get("/api/v1/readiness", response_model=ReadinessResponse)
+    async def announcement_readiness(request: Request) -> ReadinessResponse:
+        report = assess(request.app.state.cache)
+        return ReadinessResponse(
+            announcement_date=report.announcement_date,
+            publication_at=report.publication_at,
+            ahead_of_publication=report.ahead_of_publication,
+            ready=report.ready,
+            checks=[CheckModel(name=name, ok=ok) for name, ok in report.checks],
+            minutes_after_publication=report.minutes_after_publication,
+            observation_date=report.observation_date,
+        )
+
+    @app.get("/api/v1/rate/example")
+    def rate_example() -> dict:
+        return json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
 
     @app.get("/api/v1/rate", response_model=RateResponse)
     async def current_rate(request: Request, response: Response) -> RateResponse:

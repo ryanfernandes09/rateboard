@@ -67,6 +67,7 @@ def test_latest_quotes_keep_each_series_own_date():
     assert quotes["usd_cad"].date == date(2026, 12, 11)
     assert quotes["usd_cad"].value == Decimal("1.4371")
     assert quotes["usd_cad"].unit == "cad_per_usd"
+    assert quotes["usd_cad"].series_id == "FXUSDCAD"
     assert quotes["prime"].date == date(2026, 11, 11)
     assert quotes["corra"].value == Decimal("2.5100")
     assert quotes["bond_2y"].label == "2-year"

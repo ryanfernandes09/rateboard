@@ -1,0 +1,38 @@
+{
+  "contract_version": "1",
+  "figures": [
+    {
+      "key": "policy_rate",
+      "series_id": "V39079",
+      "label": "Target for the overnight rate",
+      "value": 2.75,
+      "unit": "percent",
+      "observation_date": "2026-12-10",
+      "fetched_at": "2026-12-10T15:00:00Z",
+      "stale": false,
+      "source_url": "https://www.bankofcanada.ca/valet/observations/V39079/json"
+    },
+    {
+      "key": "usd_cad",
+      "series_id": "FXUSDCAD",
+      "label": "US dollar",
+      "value": 1.4371,
+      "unit": "cad_per_usd",
+      "observation_date": "2026-12-11",
+      "fetched_at": "2026-12-10T15:00:00Z",
+      "stale": false,
+      "source_url": "https://www.bankofcanada.ca/valet/observations/FXUSDCAD/json"
+    },
+    {
+      "key": "cpi",
+      "series_id": "v41690973",
+      "label": "Consumer price index",
+      "value": 170.4,
+      "unit": "index",
+      "observation_date": "2026-10-01",
+      "fetched_at": "2026-12-10T15:00:00Z",
+      "stale": false,
+      "source_url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810000401"
+    }
+  ]
+}
