@@ -56,3 +56,9 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "power_schedule_enabled" {
+  description = "Stop the cluster at 10pm Eastern and start it at 6am Eastern. Stopping deallocates the node-pool VMs."
+  type        = bool
+  default     = false
+}

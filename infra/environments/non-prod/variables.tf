@@ -5,7 +5,7 @@ variable "environment" {
 
   validation {
     condition     = can(regex("^[a-z0-9]+$", var.environment))
-    error_message = "environment must be lowercase letters and numbers so it can be used in an ACR name."
+    error_message = "Environment must be lowercase letters and numbers so it can be used in an ACR name."
   }
 }
 
