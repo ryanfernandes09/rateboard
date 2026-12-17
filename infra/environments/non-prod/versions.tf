@@ -25,5 +25,6 @@ provider "azurerm" {
     "Microsoft.Network",
     "Microsoft.ManagedIdentity",
     "Microsoft.KubernetesConfiguration",
+    "Microsoft.Logic",
   ]
 }

@@ -41,16 +41,17 @@ module "acr" {
 module "aks" {
   source = "../../modules/aks"
 
-  name                = "aks-rateboard-${var.environment}"
-  dns_prefix          = "rb-${var.environment}-${random_string.suffix.result}"
-  location            = azurerm_resource_group.this.location
-  resource_group_name = azurerm_resource_group.this.name
-  resource_group_id   = azurerm_resource_group.this.id
-  subnet_id           = module.networking.subnet_id
-  node_count          = var.node_count
-  vm_size             = var.vm_size
-  kubernetes_version  = var.kubernetes_version
-  tags                = local.tags
+  name                   = "aks-rateboard-${var.environment}"
+  dns_prefix             = "rb-${var.environment}-${random_string.suffix.result}"
+  location               = azurerm_resource_group.this.location
+  resource_group_name    = azurerm_resource_group.this.name
+  resource_group_id      = azurerm_resource_group.this.id
+  subnet_id              = module.networking.subnet_id
+  node_count             = var.node_count
+  vm_size                = var.vm_size
+  kubernetes_version     = var.kubernetes_version
+  power_schedule_enabled = true
+  tags                   = local.tags
 }
 
 resource "azurerm_role_assignment" "acr_pull" {
